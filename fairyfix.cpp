@@ -859,19 +859,40 @@ static FARPROC realproc(const char *name)
     if (!g_real) {
         WCHAR path[MAX_PATH];
         GetSystemDirectoryW(path, MAX_PATH);
-        wcscat(path, L"\\dinput.dll");
+        wcscat(path, L"\\dinput8.dll");
         g_real = LoadLibraryW(path);
         if (!g_real) logf("could not load system dinput.dll (%lu)", GetLastError());
     }
     return g_real ? GetProcAddress(g_real, name) : nullptr;
 }
 extern "C" {
-__declspec(dllexport) HRESULT __stdcall DirectInputCreateA(HINSTANCE h, DWORD v, void **o, void *u)
-{ auto f = (HRESULT(__stdcall *)(HINSTANCE, DWORD, void **, void *))realproc("DirectInputCreateA"); return f ? f(h, v, o, u) : E_FAIL; }
-__declspec(dllexport) HRESULT __stdcall DirectInputCreateW(HINSTANCE h, DWORD v, void **o, void *u)
-{ auto f = (HRESULT(__stdcall *)(HINSTANCE, DWORD, void **, void *))realproc("DirectInputCreateW"); return f ? f(h, v, o, u) : E_FAIL; }
-__declspec(dllexport) HRESULT __stdcall DirectInputCreateEx(HINSTANCE h, DWORD v, REFIID r, void **o, void *u)
-{ auto f = (HRESULT(__stdcall *)(HINSTANCE, DWORD, REFIID, void **, void *))realproc("DirectInputCreateEx"); return f ? f(h, v, r, o, u) : E_FAIL; }
+
+extern "C" __declspec(dllexport)
+HRESULT WINAPI DirectInput8Create(
+    HINSTANCE hinst,
+    DWORD dwVersion,
+    REFIID riidltf,
+    LPVOID *ppvOut,
+    LPUNKNOWN punkOuter
+)
+{
+    using Fn = HRESULT (WINAPI *)(
+        HINSTANCE,
+        DWORD,
+        REFIID,
+        LPVOID *,
+        LPUNKNOWN
+    );
+
+    auto fn = reinterpret_cast<Fn>(
+        realproc("DirectInput8Create")
+    );
+
+    return fn
+        ? fn(hinst, dwVersion, riidltf, ppvOut, punkOuter)
+        : E_FAIL;
+}
+
 __declspec(dllexport) HRESULT __stdcall DllCanUnloadNow(void) { return S_FALSE; }
 __declspec(dllexport) HRESULT __stdcall DllGetClassObject(REFCLSID c, REFIID r, void **o)
 { auto f = (HRESULT(__stdcall *)(REFCLSID, REFIID, void **))realproc("DllGetClassObject"); return f ? f(c, r, o) : E_FAIL; }
